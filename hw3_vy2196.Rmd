@@ -111,4 +111,80 @@ kable(mean_hour_table)
 ```
 The above table shows the mean hour of the day at which Pink Lady Apples and Coffee Ice Cream are ordered on each day of the week. 
 
+## Problem 2
+
+```{r}
+zip_codes_df = read_csv(file = "zillow_data/zip_codes.csv") |>
+  janitor::clean_names() |>
+  rename(date = file_date, county_name = county) |>
+  #make sure all zip_code has 5 numbers
+  mutate(ZipCode = str_pad(as.character(zip_code), 5, side = "left", pad = "0"),
+         date = mdy(date)) |>
+  #remove ZipCode
+  select(-ZipCode, -county_code)
+
+```
+
+
+```{r}
+# cleaning nyc_zipcodes.csv
+
+nyc_zipcodes_df = read_csv(file = "zillow_data/nyc_zipcodes.csv") |>
+  janitor::clean_names() |>
+  mutate(RegionName = str_pad(as.character(region_name), 
+                              5, side = "left", pad = "0")) |>
+  rename(zip_code = region_name) |>
+  #removing x in front of all the dates value
+  rename_with(~ str_remove(.x, "^x")) |>
+  #removing duplicates
+  select(-region_type, -state, -RegionName)
+
+
+#select all the dates and match the format
+date_cols = nyc_zipcodes_df |>
+  #match the dates format
+  select(matches("^20\\d{2}_\\d{2}_\\d{2}$")) |>
+  names()
+
+#pivot all the dates
+nyc_updated_df = nyc_zipcodes_df |>
+  pivot_longer(
+    cols = all_of(date_cols),   # only the date columns
+    #put them under data columns
+    names_to = "date",
+    #store their values under rent
+    values_to = "rent") |>
+  mutate(date = lubridate::ymd(date)) |>
+  drop_na(rent)
+
+
+nyc_updated_df
+
+```
+
+```{r}
+nyc_updated_df |>
+  summarise(
+    n_zipcodes = n_distinct(zip_code),
+    n_dates = n_distinct(date)
+  )
+
+
+```
+
+```{r}
+zip_counts = nyc_updated_df |>
+  group_by(zip_code) |>
+  summarise(n_obs = n())
+
+
+zip_counts |>
+  summarise(
+    n_full = sum(n_obs == 116),
+    n_rare = sum(n_obs < 10)
+  )
+
+zip_counts
+```
+48 ZIP codes have 116 are observed 116 times while 26 ZIP codes are observed fewer than 10 times. Residential areas are likely to have full time-series coverage in Zillow and other areas that have sparse housing stock or data coverage gaps could caused fewer observations in those area. 
 
