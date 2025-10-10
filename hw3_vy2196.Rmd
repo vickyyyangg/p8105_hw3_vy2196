@@ -188,3 +188,57 @@ zip_counts
 ```
 48 ZIP codes have 116 are observed 116 times while 26 ZIP codes are observed fewer than 10 times. Residential areas are likely to have full time-series coverage in Zillow and other areas that have sparse housing stock or data coverage gaps could caused fewer observations in those area. 
 
+```{r}
+# average rental price
+
+nyc_updated_df = nyc_updated_df |>
+  mutate(year = lubridate::year(date))
+
+
+county_year_avg = nyc_updated_df |>
+  group_by(county_name, year) |>
+  summarise(avg_rent = mean(rent, na.rm = TRUE)) |>
+  arrange(county_name, year)
+
+county_year_avg |>
+  mutate(avg_rent = round(avg_rent, 0)) |>
+  rename(
+    Borough = county_name,
+    Year = year,
+    `Average Rent ($)` = avg_rent) 
+  
+```
+##### Average Monthly Rent by Borough and Year (2015–2024)
+```{r}
+kable(county_year_avg)
+```
+The `ave_rent` in Bronx County decreased from 2015 to 2017, then continue increasing until 2024. In Kings County, the `avg_rent` increased from 2015 - 2019 then decreased from 2019 - 2021 then continue to increase ever since. In New York County, the `avg_rent`from 2015 - 2019 then decreased from 2019 - 2020, then had a huge increase ever since. The `ave_rent` in Queens County fluctuated a lot but has a high in 2024. The `ave_rent` in Richmond County had missing data until 2020, and it has an increasing trend in rent. 
+
+
+```{r}
+#  plot showing NYC Rental Prices
+
+nyc_updated_df = nyc_updated_df |>
+  mutate(year = as.factor(lubridate::year(date)))
+
+
+ts_plot = ggplot(nyc_updated_df, aes(x = year, y = rent, group = zip_code, color = county_name)) +
+  geom_point(alpha = 0.5) + 
+  facet_grid(~ county_name) +
+  labs(
+    title = "NYC Rental Prices by ZIP Code (2015–2024)",
+    x = "Year",
+    y = "Average Rent ($)",
+    color = "Borough") +
+
+  theme(legend.position = "bottom",
+        axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)) 
+
+
+
+ts_plot
+```
+Description: The overall trend for each county is as time increases, the average rent has also been slowly increasing. NY county has the highest spread where the range of the average rent is very large and points are widely scattered. And Bronx county has the lowest spread where the average is more closely together
+
+
+
