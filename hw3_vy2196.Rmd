@@ -240,5 +240,47 @@ ts_plot
 ```
 Description: The overall trend for each county is as time increases, the average rent has also been slowly increasing. NY county has the highest spread where the range of the average rent is very large and points are widely scattered. And Bronx county has the lowest spread where the average is more closely together
 
+```{r}
+# average rent per ZIP per month in 2023
+rent_2023 = nyc_updated_df |>
+  filter(year(date) == 2023) |>
+  mutate(
+    month = month(date, label = TRUE, abbr = TRUE))
 
+zip_month_avg_2023 = rent_2023 |>
+  group_by(county_name, zip_code, month) |>
+  summarise(avg_rent = mean(rent, na.rm = TRUE)) |>
+  ungroup()
+
+
+dist_plot = ggplot(zip_month_avg_2023, aes(x = county_name, y = avg_rent, fill = county_name)) +
+  geom_boxplot(outlier.alpha = 0.3) +  # show spread and outliers
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 3, color = "black") + # show mean
+  labs(
+    title = "Distribution of ZIP-code-level Average Rental Prices Across Boroughs (2023)",
+    x = "Borough",
+    y = "Average Monthly Rent ($)",
+    caption = "Black points show the mean rental price per borough"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(legend.position = "none")
+
+dist_plot
+```
+
+```{r}
+
+# patchwork to arrange vertically
+combined_plot = ts_plot / dist_plot + plot_layout(heights = c(2, 1))
+
+# export the combined plot
+ggsave(
+  filename = "results/nyc_rent_plots_combined.png",
+  plot = combined_plot,
+  width = 12,
+  height = 10,
+  dpi = 300
+)
+
+```
 
