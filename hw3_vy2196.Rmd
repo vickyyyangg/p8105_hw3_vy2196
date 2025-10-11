@@ -340,4 +340,76 @@ ggplot(covar_df, aes(x = education, y = age, fill = sex)) +
 
 Description: Across all education levels, the age range spans widely. Women generally show a slightly higher median age compared to men within each education group. People with more than high school are mostly concentrated in their 30s.
 
+```{r}
+accel_df = read_csv(file = "accel.csv") |>
+  janitor::clean_names() 
+
+total_activity = accel_df |>
+  mutate(total_mins = rowSums(select(accel_df, starts_with("min")), na.rm = TRUE),
+         (seqn = as.character(seqn))) |>
+  select(seqn, total_mins)
+
+merged_data = covar_df |>
+  inner_join(total_activity, by = "seqn")
+
+
+# scatterplot with smoothing line
+ggplot(merged_data, aes(x = age, y = total_mins, color = sex)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "loess", se = TRUE, size = 1.2) +
+  facet_wrap(~ education) +
+  scale_color_manual(values = c("steelblue", "tomato")) +
+  labs(
+    title = "Total Daily Activity vs. Age by Sex and Education Level",
+    x = "Age (years)",
+    y = "Total Daily Activity (minutes)",
+    color = "Sex"
+  ) +
+  theme_minimal(base_size = 14)
+
+  
+
+```
+
+The plot shows that total daily activity tends to decline with increasing age for both men and women. The overall patterns remain similar, though female participants who have an High School or more than High School education has higher total daily activity time compared to male. The biggest difference in time between two genders occurs around age 60 for education less than High School, age 40 for High School education and age 60 for education more than High School.
+
+
+```{r}
+accel_long = accel_df |>
+  pivot_longer(
+    cols = starts_with("min"), 
+    names_to = "minute",
+    values_to = "activity"
+  ) |>
+  mutate(
+    minute = as.numeric(str_remove(minute, "min"))  # convert to numeric minute
+  )
+
+# merge with covar_df
+accel_merged = accel_long |>
+  inner_join(covar_df, by = "seqn")
+
+
+ggplot(accel_merged, aes(x = minute, y = activity, color = sex)) +
+  geom_smooth(se = FALSE, size = 1) +
+  facet_wrap(~ education, ncol = 1) +  # three panels stacked vertically
+  scale_color_manual(values = c("blue", "pink")) +
+  labs(
+    title = "24-Hour Activity Patterns by Education Level and Sex",
+    x = "Minute of Day (0–1440)",
+    y = "Average Activity",
+    color = "Sex"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    strip.text = element_text(face = "bold", size = 12),
+    plot.title = element_text(face = "bold", size = 16, hjust = 0.5))
+```
+
+
+Description: The average activity trend of education less than HS closely overlaps with each other, which shows the similarity in average activity. In High School, female has a higher average during 500 minute then slowly went down and overlapped with male average activity. Female has a higher average activity from 500 to 1250 minute of the day for education more than HS. 
+
+
+
+
 
